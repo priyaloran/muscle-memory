@@ -1,4 +1,4 @@
-# Nike Workout Tracker
+# Muscle Memory
 
 Turns a 45–60 min HIIT/bootcamp video into a structured, searchable session record:
 which exercises you did, how long each lasted, rep counts, tempo, and cycle number —
@@ -54,7 +54,7 @@ python3 label_session.py sessions/_pose_cache/my_session_pose.npz my_session.mp4
 python3 build_session.py my_session.mp4           # re-run, now classifies correctly
 ```
 
-After 3–5 labeled sessions covering your usual Nike-class moves (burpees, mountain
+After 3–5 labeled sessions covering your usual class moves (burpees, mountain
 climbers, squat jumps, high knees, plank variations, etc.), most future sessions
 should classify automatically with no LLM calls needed.
 
@@ -124,5 +124,5 @@ python3 query_sessions.py --trend burpee
 This was built and logic-tested (segmentation, rep counting, classification) using
 synthetic pose data, since no real workout footage was available during development.
 The pipeline runs end-to-end without errors, but the tunable thresholds above will
-almost certainly need adjustment once you run it against your actual Nike class
+almost certainly need adjustment once you run it against your actual class
 recordings — treat the first couple of sessions as calibration, not final data.

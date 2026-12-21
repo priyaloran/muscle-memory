@@ -14,7 +14,7 @@ except ImportError:
     anthropic = None
 
 PROMPT = (
-    "This image is one frame from a fitness class video (HIIT / Nike-style bootcamp). "
+    "This image is one frame from a fitness class video (HIIT / bootcamp-style class). "
     "Identify the exercise being performed using a short, standard exercise name "
     "(e.g. 'burpee', 'mountain climbers', 'squat jump', 'high knees', 'plank shoulder taps'). "
     "Respond with ONLY the exercise name, lowercase, nothing else. "
