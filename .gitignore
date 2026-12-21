@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.DS_Store
+.env
+models/*.task
+sessions/*.json
+sessions/_pose_cache/
+vocab_library/*
+!*/.gitkeep
+*.mp4
+*.MOV
+*.mov
