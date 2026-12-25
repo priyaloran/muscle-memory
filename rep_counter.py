@@ -64,7 +64,18 @@ def count_reps_for_block(pose_data, block, min_prominence_frac=0.15):
         else:
             regularity = 0.2 if rep_count == 1 else 0.0
 
-        score = rep_count * 0.3 + regularity * 2.0 + rng / 90.0  # heuristic combo
+        # periodicity: height of the first autocorrelation peak. a joint that is
+        # really driving the exercise repeats its shape every rep; one that is
+        # just jittering (e.g. an elbow while you hold a dumbbell) does not.
+        # rep count and raw range are NOT rewarded: noisy joints produce more
+        # "peaks" and bigger swings, which used to make them win.
+        centered = series - np.mean(series)
+        ac = np.correlate(centered, centered, mode="full")[len(centered) - 1:]
+        ac = ac / (ac[0] + 1e-9)
+        ac_peaks, _ = find_peaks(ac)
+        periodicity = float(ac[ac_peaks[0]]) if len(ac_peaks) else 0.0
+
+        score = regularity * 2.0 + max(periodicity, 0.0) * 2.0 if rep_count >= 2 else regularity
         if score > best_score:
             best_score = score
             tempo = duration / rep_count if rep_count > 0 else None

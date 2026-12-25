@@ -53,6 +53,11 @@ def segment_active_rest(pose_data, rest_threshold_pct=25, min_block_seconds=10, 
     sample_fps = pose_data["sample_fps"]
 
     mag = movement_magnitude(landmarks)
+    # frames where pose detection failed are NaN; fill them from their
+    # neighbours so they don't read as "rest" (NaN > threshold is False)
+    nan = np.isnan(mag)
+    if nan.any() and (~nan).any():
+        mag[nan] = np.interp(np.flatnonzero(nan), np.flatnonzero(~nan), mag[~nan])
     mag = winsorize(mag, cap_pct=spike_cap_pct)
     # Heavier smoothing window (~1.5s) than a single rep cycle, so per-rep
     # oscillation gets averaged out and only true activity/rest transitions remain.
@@ -76,11 +81,20 @@ def segment_active_rest(pose_data, rest_threshold_pct=25, min_block_seconds=10, 
 
     # Drop tiny blocks by merging into neighbors, then filter by min duration
     result = []
+    carry = None  # (start_idx, start_t) of too-short blocks at the very start
     for start_idx, end_idx, active in blocks:
+        if carry is not None and not result:
+            start_idx = carry[0]
         start_t = timestamps[start_idx]
         end_t = timestamps[end_idx]
         duration = end_t - start_t
         min_dur = min_block_seconds if active else min_rest_seconds
+        if duration < min_dur and not result:
+            # a too-short FIRST block has nothing before it to merge into, so
+            # carry it forward into the next block instead of letting it become
+            # the anchor that swallows everything after it
+            carry = (start_idx, start_t)
+            continue
         if duration < min_dur and result:
             # merge into previous block (extend it), keep previous block's type
             prev = result[-1]
@@ -94,6 +108,16 @@ def segment_active_rest(pose_data, rest_threshold_pct=25, min_block_seconds=10, 
                 "start_time": start_t,
                 "end_time": end_t,
             })
+    if not result and blocks:
+        # every block was short (e.g. a very short clip): return one block
+        # labelled by whichever state covers more of the clip
+        n_active = sum(e - s + 1 for s, e, a in blocks if a)
+        n_total = sum(e - s + 1 for s, e, a in blocks)
+        result.append({
+            "type": "active" if n_active * 2 >= n_total else "rest",
+            "start_idx": blocks[0][0], "end_idx": blocks[-1][1],
+            "start_time": timestamps[blocks[0][0]], "end_time": timestamps[blocks[-1][1]],
+        })
 
     # Second pass: merge consecutive blocks of the same type (can happen after merging tiny ones)
     merged = []
